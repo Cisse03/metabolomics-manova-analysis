@@ -1,0 +1,137 @@
+---
+title: "Analysis of normalized metabolite levels in different cancer groups"
+author: "Massogona cisse"
+date: "2026-03-07"
+output: html_document
+---
+
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# 1.Methods
+
+The dataset included 150 cancer patients divided into three groups (B, P, and Control). The metabolites g3p, pro, and ura were normalized by dividing each value by its corresponding creatinine concentration. To determine whether metabolite levels differed between groups, a one-way MANOVA was first performed using group as the independent variable and the three metabolites as dependent variables. If the MANOVA was significant, one-way ANOVAs were performed separately for each metabolite. Tukey's HSD test was used for post hoc comparisons when necessary.
+
+```{r}
+
+library(readxl)
+
+setwd("C:/Users/cisse/Downloads/Stat Consulting")
+
+
+met <- read_excel("metabolites-v2.xls", sheet = "concentrations")
+
+sheet_B <- read_excel("metabolites-v2.xls", sheet = "creatinine B")
+sheet_P <- read_excel("metabolites-v2.xls", sheet = "creatinine P")
+sheet_C <- read_excel("metabolites-v2.xls", sheet = "creatinine control")
+
+cre_B <- as.numeric(sheet_B[4, ])
+cre_P <- as.numeric(sheet_P[4, ])
+cre_C <- as.numeric(sheet_C[4, ])
+
+all_cre <- c(cre_B, cre_P, cre_C)
+
+met$group <- factor(rep(c("B", "P", "Control"), each = 50))
+
+df_norm <- met
+df_norm$g3p <- df_norm$g3p / all_cre
+df_norm$pro <- df_norm$pro / all_cre
+df_norm$ura <- df_norm$ura / all_cre
+
+write.csv(df_norm, "normalized_data.csv", row.names = FALSE)
+```
+
+# 2.Results
+
+### 2.1 Summary Statistics
+
+```{r}
+aggregate(cbind(g3p, pro, ura) ~ group,
+          data = df_norm, mean)
+
+
+aggregate(cbind(g3p, pro, ura) ~ group,
+          data = df_norm, sd)
+```
+
+Summary statistics were calculated for the normalized metabolite levels in the three cancer groups. The mean and standard deviation were calculated for g3p, pro, and ura in each group. The results show that g3p and pro have similar mean values across all groups, with comparable variability. In contrast, ura shows more marked differences between groups, particularly between groups B and P, suggesting potential group-related variation.
+
+### 2.2 Visually Summarizing Data
+
+```{r}
+par(mfrow = c(1,3))  
+
+boxplot(g3p ~ group, data = df_norm,
+        main = "Figure 1 Vs g3p by Group",
+        xlab = "Group", ylab = "Normalized g3p")
+
+boxplot(pro ~ group, data = df_norm,
+        main = "Figure2 vs pro by Group",
+        xlab = "Group", ylab = "Normalized pro")
+
+boxplot(ura ~ group, data = df_norm,
+        main = "Figure2 vs ura by Group",
+        xlab = "Group", ylab = "Normalized ura")
+```
+
+The box plots show the distribution of normalized metabolite levels (g3p, pro, and ura) in the three cancer groups. For g3p and pro, the medians are similar and the distributions overlap, suggesting that there are no major differences between the groups. However, ura shows more marked differences, particularly between groups B and P, where the median values differ. Outliers are present in all groups, indicating variability between patients. Overall, the box plots suggest that ura may differ between cancer groups, while g3p and pro appear to be relatively similar.
+
+### 2.3 Manova Statistics
+
+```{r}
+
+Y <- cbind(df_norm$g3p,
+           df_norm$pro,
+           df_norm$ura)
+
+fit_manova <- manova(Y ~ group, data = df_norm)
+
+summary(fit_manova, test = "Wilks")
+
+```
+
+A Multivariate Analysis of Variance (MANOVA) was performed to evaluate whether the combined metabolite profile differed among the three groups (P, B, and Control) based on the metabolites g3p, pro, and ura.
+
+The null hypothesis stated that the mean metabolite vectors were equal across all groups, while the alternative hypothesis stated that at least one group differed in its overall metabolite profile.
+
+### 2.4 One-Way Anova Table
+
+```{r}
+out_g3p <- aov(g3p ~ group, data = df_norm)
+summary(out_g3p)
+out_pro <- aov(pro ~ group, data = df_norm)
+summary(out_pro)
+out_ura <- aov(ura ~ group, data = df_norm)
+summary(out_ura)
+```
+
+A one-way Analysis of Variance (ANOVA) was performed to evaluate whether the mean metabolite levels differed among the three groups (P, B, and Control) for g3p, pro, and ura.
+
+For g3p, the ANOVA test produced an F-statistic of 1.159 with a p-value of 0.317. Since the p-value was greater than the significance level of 0.05, the null hypothesis was not rejected. Therefore, there is insufficient evidence to conclude that the mean g3p levels differ significantly among the groups.
+
+For pro, the ANOVA resulted in an F-statistic of 0.22 and a p-value of 0.803. Because the p-value exceeded 0.05, the null hypothesis was again not rejected, indicating that there is no statistically significant difference in the mean pro levels between the groups.
+
+In contrast, the ANOVA for ura produced an F-statistic of 3.595 with a p-value of 0.0299. Since the p-value was less than 0.05, the null hypothesis was rejected. This result provides sufficient evidence to conclude that at least one group has a significantly different mean ura level.
+
+Overall, the metabolites g3p and pro did not show statistically significant differences among the cancer groups. However, ura demonstrated a significant group effect, suggesting that ura may be associated with biological differences between the groups and could be an important metabolite for further investigation.
+
+### 2.5 Multiple Comparisons
+
+```{r}
+
+#TukeyHSD(out_g3p)
+#TukeyHSD(out_pro)
+TukeyHSD(out_ura)
+
+Fit <- aov(formula = ura ~ group, data = df_norm)
+```
+
+Since the one-way ANOVA for URA revealed a statistically significant group effect, Tukey’s test (HSD) was performed to identify specific group comparisons that contributed to this difference. Tukey’s HSD test controls for Type I error in multiple pairwise comparisons.
+
+The comparison between groups B and P showed a statistically significant difference in mean ura levels. Specifically, group P had lower mean ura concentrations than group B. The confidence interval for this comparison did not include zero, confirming the presence of a significant difference between these two groups. In contrast, comparisons involving the control group were not statistically significant. This suggests that, although ura differs between groups B and P, the control group does not show a difference strong enough compared to either group to be statistically significant.
+#3. Conclusion
+In this study, normalized metabolite levels were compared between three cancer groups using MANOVA and follow-up ANOVA. Multivariate analysis indicated that the overall metabolic profile differed significantly between groups. However, further analysis showed that this difference was mainly due to the metabolite ura. The metabolites g3p and pro did not show significant differences between groups. Post hoc tests revealed that ura levels differed specifically between groups B and P. Overall, these results suggest that ura may be an important metabolite for distinguishing certain cancer groups in this dataset, while g3p and pro appear to be less strongly associated with differences between groups.
+
